@@ -1,0 +1,26 @@
+{
+  "sample": "1500 April 2026 test sales (seed 0)",
+  "comp_features_max_abs_diff": 3.552713678800501e-15,
+  "school_fields_match_pct": 100.0,
+  "location_fields_match_pct": {
+    "zip5": 98.0,
+    "City": 97.1,
+    "CountyOrParish": 99.9,
+    "HighSchoolDistrict": 62.0
+  },
+  "max_rel_diff_vs_saved_blend_with_true_location": 2.024513115927995e-06,
+  "accuracy": {
+    "saved_week7_blend": {
+      "MdAPE": 7.36,
+      "within_10pct": 63.5
+    },
+    "app_derived_location": {
+      "MdAPE": 7.31,
+      "within_10pct": 63.8
+    },
+    "app_true_location": {
+      "MdAPE": 7.36,
+      "within_10pct": 63.5
+    }
+  }
+}

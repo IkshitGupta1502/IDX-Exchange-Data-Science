@@ -14,3 +14,5 @@ shapely==2.1.2
 # Week 7: gradient boosting
 lightgbm==4.7.0
 xgboost==3.4.1
+# Week 9: prediction app (streamlit run app.py)
+streamlit==1.67.0

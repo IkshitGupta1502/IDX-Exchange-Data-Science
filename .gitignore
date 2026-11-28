@@ -24,3 +24,6 @@ notebooks/_build_*.py
 .DS_Store
 __pycache__/
 .ipynb_checkpoints/
+
+# Week 9: app cache, rebuilt automatically from processed/sold_sfr_clean.csv and the GeoJSON
+processed/app_reference.joblib

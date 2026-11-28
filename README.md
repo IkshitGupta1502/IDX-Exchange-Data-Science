@@ -9,6 +9,8 @@ The model is designed to value **any** single-family address, whether or not it 
 ![Error metrics for every model on the April 2026 test set](figures/06_evaluation/metrics_by_model.png)
 *Median and mean error, R² and hit rate for every model on April 2026 test homes (Week 8).*
 
+The model is served in a **Streamlit app** (Week 9) that values any California single-family home from an address or coordinates. See [The app](#the-app-week-9).
+
 ## Results
 
 All models are trained on January 2025 – March 2026 and tested once on April 2026 sales (12,175 homes).
@@ -49,6 +51,27 @@ Banded by *actual* price, the model looks too high on cheap homes (+1.6%) and to
 
 **Takeaway:** the model is reliable for typical homes ($450K–$1.1M, under 50 years old, with nearby sales) and should come with a wider confidence range for luxury, very old, very small or isolated homes. Condition and renovations are not in the data, which likely explains much of the error on older homes.
 
+## The app (Week 9)
+
+![The price estimator app valuing a real April 2026 sale](figures/07_app/app_demo_screenshot.png)
+*The app valuing an April 2026 sale using only sales from before April. Estimate $522K vs actual $572K.*
+
+[`app.py`](app.py) estimates the sale price of any California single-family home, whether or not it is on the market.
+
+1. **Location:** a street address (looked up with the free US Census Bureau geocoder), latitude and longitude, or a random real April 2026 sale as a demo.
+2. **Home details:** living area, bedrooms, bathrooms and lot size, plus optional extras (year built, garage, parking, HOA fee, pool, view, fireplace, levels). Anything left blank is filled with a typical value, as in training.
+3. **Estimate:** the app builds the same 32 inputs the models were trained on. These are the 10 nearest sales from the previous 12 months, ZIP, city and county from the nearest recorded sales, and the school district from the official boundaries. It then averages the LightGBM and XGBoost predictions (the Week 7 blend).
+
+Alongside the price it shows:
+- an 80% likely range, based on how far off the model was in April 2026 for homes it priced similarly
+- the comps used, on a map and in a table
+- what the model knows about the location
+- warnings for estimates above $2.3M and for areas with few recent sales nearby
+
+It never asks for or uses list price, days on market or contract dates.
+
+**Check:** [`py/check_app.py`](py/check_app.py) runs the app's own feature code on 1,500 April 2026 test sales from their coordinates alone. The app's comp and school district inputs match training exactly, and its predictions match the saved Week 7 predictions to within 0.0002%. When ZIP, city and county are filled in from nearby sales rather than the record, accuracy is unchanged (MdAPE 7.31% vs 7.36% on that sample). Results are in [`results/week9_app_check.json`](results/week9_app_check.json).
+
 ## Approach
 
 - **Data:** 28 months of California Regional MLS (CRMLS) sold records, January 2024 – April 2026: 615,707 sales, of which 309,735 are single-family homes.
@@ -72,22 +95,23 @@ Banded by *actual* price, the model looks too high on cheap homes (+1.6%) and to
 | 6 | Engineered features and the school district layer | [`notebooks/04b_feature_engineering.ipynb`](notebooks/04b_feature_engineering.ipynb) |
 | 7 | Gradient boosting (LightGBM, XGBoost), tuning and blending | [`notebooks/05_advanced_models.ipynb`](notebooks/05_advanced_models.ipynb) |
 | 8 | Evaluation: MAPE, MdAPE, confidence intervals, error by price band and segment | [`notebooks/06_evaluation.ipynb`](notebooks/06_evaluation.ipynb) |
-
-Next (optional, Week 9): serve the saved LightGBM and XGBoost pipelines in a Streamlit app.
+| 9 | Streamlit price estimator app and a check that it matches training | [`app.py`](app.py), [`py/check_app.py`](py/check_app.py) |
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `notebooks/` | One notebook per week |
+| `app.py` | Week 9 Streamlit price estimator |
+| `notebooks/` | One notebook per week (Weeks 2–8) |
 | `py/preprocessing.py` | Cleaning and feature code, used by every notebook from Week 3 on |
 | `py/modeling.py` | Shared training and evaluation helpers, used from Week 4 on (including the Week 7 boosting and staged-prediction helpers) |
 | `py/feature_engineering.py` | Week 6 home-shape features and the school district spatial join |
 | `py/build_processed.py` | Rebuilds `processed/` from the raw files without opening a notebook |
+| `py/check_app.py` | Week 9 check that the app builds the same inputs and predictions as training |
 | `processed/` | Model-ready training data (155,216 rows) and test data (12,175 rows), the preprocessing settings, and the school district for every home (`school_district_join.csv.gz`) |
 | `models/` | Saved Linear Regression, Decision Tree, LightGBM (27 MB) and XGBoost (14 MB) pipelines. Each takes raw columns and predicts a sale price. The Random Forest (~190 MB) is not saved; rerun the Week 5 notebook to rebuild it |
-| `results/` | Metrics, backtests, error breakdowns and test-set predictions for every model |
-| `figures/` | Charts produced by each notebook |
+| `results/` | Metrics, backtests, error breakdowns and test-set predictions for every model, and the app check |
+| `figures/` | Charts produced by each notebook, and a screenshot of the app (`07_app/`) |
 | `docs/` | Written notes |
 
 ## Running it
@@ -106,8 +130,22 @@ The raw monthly CRMLS files are not included. They are provided to IDX Exchange 
 python3 py/build_processed.py
 ```
 
-This also creates two files that are too large or regenerable to commit: `processed/sold_sfr_clean.csv`, needed by the Week 4–7 notebooks, and `processed/preprocessor.joblib`, needed by the Week 4 notebook.
+This also creates two files that are too large or regenerable to commit: `processed/sold_sfr_clean.csv`, needed by the Week 4–7 notebooks and the app, and `processed/preprocessor.joblib`, needed by the Week 4 notebook.
 
-The Week 6 notebook also needs the *California School District Areas 2024-25* boundary file (GeoJSON, 45 MB), a public download from the California Department of Education. Save it in the top-level folder or in `geo/`. The district for every home is already in `processed/school_district_join.csv.gz`, so the boundary file is only needed to redo the spatial join.
+The Week 6 notebook and the app also need the *California School District Areas 2024-25* boundary file (GeoJSON, 45 MB), a public download from the California Department of Education. Save it in the top-level folder or in `geo/`. The district for every home is already in `processed/school_district_join.csv.gz`, so the notebooks only need the boundary file to redo the spatial join.
 
 The Week 7 notebook takes about 85 minutes on 2 CPU cores, mostly for the tuning grid. The Week 8 notebook refits nothing: it reads the saved test predictions in `results/` and runs in under a minute.
+
+### Running the app
+
+The app needs `processed/sold_sfr_clean.csv` (for comps) and the school district GeoJSON, as described above. Then run:
+
+```
+streamlit run app.py
+```
+
+The first launch takes 30–60 seconds while it reads both files. It then saves `processed/app_reference.joblib`, so later launches start in a few seconds. To rerun the Week 9 check (about 2 minutes):
+
+```
+python3 py/check_app.py
+```
